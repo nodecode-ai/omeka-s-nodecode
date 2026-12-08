@@ -1,0 +1,81 @@
+<?php
+/**
+ * @var \Laminas\View\Renderer\PhpRenderer $this
+ * @var \NodecodeAi\Form\WorkbenchForm $form
+ * @var \Laminas\Form\Form $testForm
+ * @var \NodecodeAi\Config\Settings $settings
+ * @var bool $isConfigured
+ * @var string|null $resultText
+ * @var array<string, mixed>|null $resultMeta
+ * @var string|null $errorMessage
+ * @var string|null $loadedItemTitle
+ */
+$escape = $this->plugin('escapeHtml');
+$this->htmlElement('body')->appendAttribute('class', 'nodecode-ai admin');
+?>
+<?= $this->pageTitle($this->translate('Nodecode AI Workbench')); ?>
+
+<div class="section">
+    <h3><?= $escape($this->translate('Connection & Zero Data Retention Status')); ?></h3>
+    <ul>
+        <li><strong><?= $escape($this->translate('Endpoint')); ?>:</strong> <code><?= $escape($settings->getBaseUrl()); ?></code></li>
+        <li><strong><?= $escape($this->translate('Default Model')); ?>:</strong> <code><?= $escape($settings->getModel()); ?></code></li>
+        <li><strong><?= $escape($this->translate('API Key')); ?>:</strong>
+            <?php if ($settings->hasStoredApiKey()): ?>
+                <?= $escape($this->translate('Configured in Omeka S settings')); ?>
+            <?php elseif ($settings->hasEnvApiKey()): ?>
+                <?= $escape($this->translate('Configured via NODECODE_API_KEY environment variable')); ?>
+            <?php else: ?>
+                <?= $escape($this->translate('Not configured - set in Modules > Nodecode AI > Configure')); ?>
+            <?php endif; ?>
+        </li>
+        <li><strong><?= $escape($this->translate('Privacy')); ?>:</strong> <?= $escape($this->translate('Zero prompt logging, zero telemetry, read-only item inspection.')); ?></li>
+    </ul>
+
+    <?php $testForm->setAttribute('action', $this->url('admin/nodecode-ai', ['action' => 'test-connection'])); ?>
+    <?php $testForm->setAttribute('method', 'post'); ?>
+    <?php $testForm->prepare(); ?>
+    <?= $this->form()->openTag($testForm); ?>
+    <?= $this->formHidden($testForm->get('nodecode_test_csrf')); ?>
+    <button type="submit" class="button"><?= $escape($this->translate('Test API Connection (/v1/models)')); ?></button>
+    <?= $this->form()->closeTag(); ?>
+</div>
+
+<?php if ($errorMessage !== null): ?>
+<div class="messages">
+    <ul class="error">
+        <li><?= $escape($errorMessage); ?></li>
+    </ul>
+</div>
+<?php endif; ?>
+
+<?php if ($resultText !== null): ?>
+<div class="section">
+    <h3><?= $escape($this->translate('Draft Output (Review Before Saving to Catalog)')); ?></h3>
+    <?php if ($loadedItemTitle !== null): ?>
+        <p><strong><?= $escape($this->translate('Source Item')); ?>:</strong> <?= $escape($loadedItemTitle); ?></p>
+    <?php endif; ?>
+    <?php if (is_array($resultMeta)): ?>
+        <p>
+            <strong><?= $escape($this->translate('Model')); ?>:</strong> <code><?= $escape((string) ($resultMeta['model'] ?? '')); ?></code>
+            <?php if (!empty($resultMeta['tokens'])): ?>
+                | <strong><?= $escape($this->translate('Tokens')); ?>:</strong> <?= $escape((string) $resultMeta['tokens']); ?>
+            <?php endif; ?>
+        </p>
+    <?php endif; ?>
+    <pre style="white-space: pre-wrap; padding: 12px; border: 1px solid #ccc; background: #fafafa;"><?= $escape($resultText); ?></pre>
+</div>
+<?php endif; ?>
+
+<div class="section">
+    <h3><?= $escape($this->translate('Curator AI Workbench')); ?></h3>
+    <?php $form->setAttribute('action', $this->url('admin/nodecode-ai')); ?>
+    <?php $form->setAttribute('method', 'post'); ?>
+    <?php $form->prepare(); ?>
+    <?= $this->form()->openTag($form); ?>
+    <?= $this->formCollection($form); ?>
+    <button type="submit" class="button" <?= $isConfigured ? '' : 'disabled="disabled"'; ?>>
+        <?= $escape($this->translate('Generate Draft')); ?>
+    </button>
+    <?= $this->form()->closeTag(); ?>
+</div>

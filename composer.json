@@ -1,0 +1,59 @@
+{
+    "name": "nodecode/omeka-s-nodecode",
+    "description": "Zero Data Retention AI assistant module for Omeka S 4.x using Nodecode's OpenAI-compatible API (Cyber v1 and Decide v1).",
+    "type": "omeka-s-module",
+    "license": "GPL-3.0-or-later",
+    "homepage": "https://nodecode.ai/",
+    "keywords": [
+        "omeka-s",
+        "omeka-s-module",
+        "nodecode",
+        "cyber-v1",
+        "zero-data-retention",
+        "ai",
+        "dublin-core",
+        "metadata"
+    ],
+    "authors": [
+        {
+            "name": "Foresight Labs",
+            "homepage": "https://nodecode.ai/"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/nodecode-ai/omeka-s-nodecode/issues",
+        "source": "https://github.com/nodecode-ai/omeka-s-nodecode",
+        "docs": "https://nodecode.ai/docs/cyber"
+    },
+    "require": {
+        "php": ">=8.1",
+        "ext-curl": "*",
+        "ext-json": "*"
+    },
+    "require-dev": {
+        "laminas/laminas-form": "^3.11",
+        "laminas/laminas-inputfilter": "^2.22",
+        "laminas/laminas-mvc": "^3.6",
+        "laminas/laminas-servicemanager": "^3.20",
+        "laminas/laminas-session": "^2.16",
+        "laminas/laminas-validator": "^2.30",
+        "laminas/laminas-view": "^2.26",
+        "phpunit/phpunit": "^10.5 || ^11.5"
+    },
+    "autoload": {
+        "psr-4": {
+            "NodecodeAi\\": "src/"
+        },
+        "classmap": [
+            "Module.php"
+        ]
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "NodecodeAi\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit"
+    }
+}

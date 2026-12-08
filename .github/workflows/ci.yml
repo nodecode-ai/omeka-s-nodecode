@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.2', '8.3', '8.4']
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: curl, json, zip
+          coverage: none
+
+      - name: Validate composer.json
+        run: composer validate --strict
+
+      - name: Lint all PHP files
+        run: |
+          find . -path ./vendor -prune -o \( -name '*.php' -o -name '*.phtml' \) -print0 | xargs -0 -n1 php -l
+
+      - name: Install dev dependencies
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Run PHPUnit test suite
+        run: vendor/bin/phpunit
+
+      - name: Verify Omeka S release ZIP archive structure
+        run: |
+          git archive --output=NodecodeAi-ci.zip --prefix=NodecodeAi/ HEAD
+          php -r '
+            $z = new ZipArchive();
+            if ($z->open("NodecodeAi-ci.zip") !== true) { fwrite(STDERR, "open failed\n"); exit(1); }
+            $tops = [];
+            $hasIni = false;
+            $hasModule = false;
+            $hasReadme = false;
+            for ($i = 0; $i < $z->numFiles; $i++) {
+                $name = $z->getNameIndex($i);
+                $top = explode("/", $name)[0];
+                $tops[$top] = true;
+                if ($name === "NodecodeAi/config/module.ini") $hasIni = true;
+                if ($name === "NodecodeAi/Module.php") $hasModule = true;
+                if ($name === "NodecodeAi/README.md") $hasReadme = true;
+                if (str_contains($name, "/tests/") || str_contains($name, "/.github/")) {
+                    fwrite(STDERR, "unexpected dev file in archive: $name\n"); exit(1);
+                }
+            }
+            if (array_keys($tops) !== ["NodecodeAi"] || !$hasIni || !$hasModule || !$hasReadme) {
+                fwrite(STDERR, "invalid archive structure\n"); exit(1);
+            }
+            $ini = parse_ini_string($z->getFromName("NodecodeAi/config/module.ini"), true);
+            if (!is_array($ini) || empty($ini["info"]["version"])) {
+                fwrite(STDERR, "invalid module.ini\n"); exit(1);
+            }
+            echo "ARCHIVE_OK files=" . $z->numFiles . " version=" . $ini["info"]["version"] . "\n";
+          '
